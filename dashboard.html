@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>a film slate as a portfolio problem</title>
+<style>
+  body{font-family:"Times New Roman",serif;color:#000;background:#fff;
+    max-width:720px;margin:24px auto;padding:0 16px;font-size:16px;line-height:1.4}
+  table{border-collapse:collapse;margin:10px 0}
+  td,th{border:1px solid #000;padding:3px 8px;font-size:14px;text-align:left}
+  th{font-weight:bold}
+  .small{font-size:13px}
+  label{display:inline-block;min-width:270px}
+  input[type=range]{width:220px;vertical-align:middle}
+  hr{border:0;border-top:1px solid #000}
+</style>
+</head>
+<body>
+<b>treating a film slate as a portfolio problem</b><br>
+<span class="small">aaditya bahadkar, july 2026. i do not work in film. this is me learning
+MUBI's deal economics with the tools i do know, which is operations research.
+every number not marked public is my own guess from reading the trades.</span>
+<hr>
+
+<p><b>the idea in one paragraph.</b> MUBI paid 12.5m for The Substance and it
+grossed 77m worldwide. a year later they paid 24m for Die My Love and worldwide
+theatrical was around 12m. instead of judging either deal i wanted to treat the
+whole slate as one decision: for each film, pass, revenue share, or minimum
+guarantee, subject to a cash budget, limited release slots, and a cap on how
+bad the worst case is allowed to get. four of the six films below are real, two are stand ins i made up
+(marked). there are 216 legal combinations. the
+page below checks all of them every time you move a slider.</p>
+<hr>
+
+<p>
+<label>upfront budget: <b id="vBudget"></b></label>
+<input type="range" id="budget" min="10" max="100" step="5" value="60"><br>
+<label>worst case loss i can stomach: <b id="vCap"></b></label>
+<input type="range" id="cap" min="0" max="30" step="1" value="15"><br>
+<label>release slots (team bandwidth): <b id="vSlots"></b></label>
+<input type="range" id="slots" min="1" max="6" step="1" value="6">
+</p>
+
+<p id="totals"></p>
+
+<table id="slate"></table>
+<hr>
+
+<p><b>how the answer changes with risk tolerance.</b> same budget, same films.
+only the worst case cap moves.</p>
+<table id="sweep"></table>
+<hr>
+
+<p><b>what a guarantee price implies.</b> hot festival titles are auctioned, so
+its MG or walk away. i turn each asking price into the hit probability you would
+need to believe for the deal to break even. thats a number people can argue
+about, unlike taste.</p>
+<table id="conv"></table>
+<hr>
+
+<p class="small">deal math, simplified on purpose (i did not model the full
+distribution waterfall): under a minimum guarantee you pay the guarantee plus
+marketing upfront and keep 75% of the value the film generates. under revenue
+share you pay marketing only and keep 35% from the first dollar. value means
+theatrical share plus subscribers pulled in plus awards attention, under three
+scenarios (flop, normal, hit) with probabilities i assigned myself.</p>
+
+<p class="small">public anchors: The Substance 12.5m MG, 77m ww (Variety).
+Die My Love 24m MG, about 12.2m ww (Deadline, Box Office Mojo). Sequoia put in
+100m at a 1b valuation. subscribers hit a record 1.7m in Q1 2026 (Variety).
+solver code and a spreadsheet version accompany this page.
+aadi.bahadkar@stonybrook.edu</p>
+
+<script>
+const TITLES=[
+ {name:"Die My Love",arch:"prestige star vehicle",mg:24,paMG:4,paRS:1,
+  v:[18,32,55],p:[.35,.45,.20],deals:["SKIP","MG"]},
+ {name:"Substance Style Swing",arch:"made up stand in, priced like The Substance was",mg:12.5,paMG:4,paRS:1,
+  v:[10,30,90],p:[.30,.50,.20],deals:["SKIP","MG"]},
+ {name:"Sentimental Value",arch:"auteur awards play",mg:10,paMG:4,paRS:1,
+  v:[8,20,45],p:[.30,.50,.20],deals:["SKIP","MG"]},
+ {name:"Sirat",arch:"international arthouse crossover",mg:4,paMG:4,paRS:1,
+  v:[4,10,22],p:[.30,.50,.20],deals:["SKIP","RS","MG"]},
+ {name:"The History of Sound",arch:"US rights, bought before the festival",mg:6,paMG:4,paRS:1,
+  v:[5,12,25],p:[.35,.45,.20],deals:["SKIP","RS","MG"]},
+ {name:"Restored Classics",arch:"library package",mg:1,paMG:.5,paRS:.2,
+  v:[2,3.5,5],p:[.20,.60,.20],deals:["SKIP","RS","MG"]}];
+const aMG=.75,aRS=.35;
+const net=(t,d,s)=>d==="MG"?aMG*t.v[s]-t.mg-t.paMG:d==="RS"?aRS*t.v[s]-t.paRS:0;
+const ev=(t,d)=>t.p.reduce((a,pi,s)=>a+pi*net(t,d,s),0);
+const up=(t,d)=>d==="MG"?t.mg+t.paMG:d==="RS"?t.paRS:0;
+
+function solve(budget,cap,slots){
+  let best=null,bestEV=-1e9;
+  const rec=(i,combo)=>{
+    if(i===TITLES.length){
+      let u=0,w=0,e=0,r=0;
+      combo.forEach((d,k)=>{const t=TITLES[k];u+=up(t,d);w+=net(t,d,0);e+=ev(t,d);
+        if(d!=="SKIP")r++;});
+      if(u<=budget&&w>=-cap&&r<=slots&&e>bestEV){bestEV=e;best=[...combo];}
+      return;}
+    for(const d of TITLES[i].deals) rec(i+1,[...combo,d]);
+  };
+  rec(0,[]);
+  return {combo:best,ev:bestEV};
+}
+const $=id=>document.getElementById(id);
+const fm=x=>(x<0?"minus ":"")+Math.abs(x).toFixed(1)+"m";
+const dealName=d=>d==="MG"?"min guarantee":d==="RS"?"revenue share":"pass";
+
+function render(){
+  const b=+$("budget").value,c=+$("cap").value,s=+$("slots").value;
+  $("vBudget").textContent=b+"m"; $("vCap").textContent=c+"m";
+  $("vSlots").textContent=s;
+  const {combo,ev:E}=solve(b,c,s);
+  let u=0,w=0,r=0;
+  combo.forEach((d,k)=>{u+=up(TITLES[k],d);w+=net(TITLES[k],d,0);if(d!=="SKIP")r++;});
+  $("totals").innerHTML="<b>best slate found:</b> expected value "+fm(E)
+    +", capital deployed "+fm(u)+" of "+b+"m, worst case "+fm(w)
+    +", releases "+r+" of "+s;
+  $("slate").innerHTML="<tr><th>film</th><th>what it is</th><th>deal</th>"
+    +"<th>upfront</th><th>expected</th><th>worst case</th></tr>"
+    +combo.map((d,k)=>{const t=TITLES[k];
+      return "<tr><td>"+t.name+"</td><td class=small>"+t.arch+"</td><td>"
+        +dealName(d)+"</td><td>"+(d==="SKIP"?"":fm(up(t,d)))+"</td><td>"
+        +(d==="SKIP"?"":fm(ev(t,d)))+"</td><td>"
+        +(d==="SKIP"?"":fm(net(t,d,0)))+"</td></tr>";}).join("");
+  const caps=[0,5,10,15,20,30];
+  $("sweep").innerHTML="<tr><th>loss cap</th><th>expected value</th>"
+    +"<th>slate</th></tr>"
+    +caps.map(x=>{const rr=solve(b,x,s);
+      const names=rr.combo.map((d,k)=>d==="SKIP"?null:
+        TITLES[k].name+" ("+dealName(d)+")").filter(Boolean).join(", ");
+      return "<tr><td>"+x+"m</td><td>"+fm(rr.ev)+"</td><td class=small>"
+        +names+"</td></tr>";}).join("");
+  $("conv").innerHTML="<tr><th>film</th><th>asking price</th>"
+    +"<th>hit chance i assumed</th><th>hit chance needed to break even</th></tr>"
+    +TITLES.filter(t=>!t.deals.includes("RS")).map(t=>{
+      const cost=t.mg+t.paMG,pb=t.p[1];
+      let be=((cost/aMG)-t.v[0]*(1-pb)-t.v[1]*pb)/(t.v[2]-t.v[0]);
+      be=Math.max(0,Math.min(1,be));
+      return "<tr><td>"+t.name+"</td><td>"+t.mg+"m</td><td>"
+        +(t.p[2]*100).toFixed(0)+"%</td><td>"+(be*100).toFixed(0)
+        +"%</td></tr>";}).join("");
+}
+["budget","cap","slots"].forEach(id=>$(id).addEventListener("input",render));
+render();
+</script>
+</body>
+</html>

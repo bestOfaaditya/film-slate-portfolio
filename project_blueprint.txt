@@ -1,0 +1,118 @@
+mubi project, working notes / blueprint
+started these notes july 2026. cleaning them up just enough to be readable.
+submitting as is because the thinking matters more than the polish here.
+
+=====
+
+WHY THIS EXISTS
+
+the content strategy and ops manager posting basically wants PE/VC/IB or
+content strategy background. i have neither. i have operations research and
+3 yrs of BI at deloitte on banking clients. two options: pretend, or build
+something that shows how id attack their actual problem with the tools i
+actually have. this is the second option.
+
+first idea was different. wanted to pull my letterboxd data and map mubis
+catalog against my own taste graph, sth like "which mubi acquisitions did
+the letterboxd crowd see coming before the trades did". dropped it. it
+demonstrates taste, and they already have taste, its their whole brand. the
+job posting talks about deal evaluation and capital allocation. so the
+project should be about money and risk, not taste.
+
+=====
+
+THINGS I HAD TO LOOK UP (i knew none of this a month ago)
+
+minimum guarantee (MG): fixed amount paid upfront at auction to own a
+films release. the trades report these, thats why we know substance was
+12.5m and die my love was 24m.
+
+revenue share: little or nothing upfront, split receipts w the seller.
+apparently sellers only take this for quieter titles. cannes competition
+films get auctioned, so its MG or you dont get the film.
+
+the gross is not the distributors money!! cinemas keep roughly half. then
+distribution fees, then recoupment of the MG and marketing, then whats left
+gets split. this "waterfall" thing took me a while. i did NOT model it
+properly, i collapsed it into one number: keep 75% of value under MG, 35%
+under rev share. weakest assumption in the project, wrote it down as such
+everywhere.
+
+also: for a streamer the theatrical number is only part of the point. die
+my love did 12m theatrical but its streaming debut + golden globe noms fed
+what became mubis record subscriber quarter (1.7m, Q1 26). so "value" in my
+model = theatrical share + subscribers pulled in + awards attention. the
+subscriber part is the one i most wish i had real data for.
+
+=====
+
+THE MODEL (what actually got built)
+
+6 films, 4 real ones off their 2025/26 slate + 2 stand ins i made up
+(a substance style genre swing, and a restored classics package). the
+substance itself already happened, its outcome is known, so it cant be a
+decision anymore, but a film LIKE it can be. 3 futures each, flop/normal/hit,
+probabilities assigned by me (read: vibes + trade press).
+per film choose: pass / rev share / MG.
+maximize expected value subject to
+  * 60m upfront budget
+  * 5 release slots (they cant market 20 films at once)
+  * if EVERYTHING flops at once, dont lose more than 15m
+216 legal combos. brute force checks all of them. i also wrote the same
+model in cp sat since thats what my trid scheduling project uses anyway,
+so i get verification for free. both agree.
+
+the finding i care about: turn the asking price into an implied hit
+probability. die my love at 24m needs you to believe 35% hit chance to
+break even at my numbers. substance type deal needs 2%. thats a number a
+room can argue about, which beats arguing about taste.
+
+also surprising: budget never binds. best slate spends 20 of 60m. what
+binds is the worst case cap. did not expect thta going in.
+
+=====
+
+STUFF I WANTED TO DO AND DIDNT (time / data / knowledge)
+
+* monte carlo demand instead of 3 scenarios. better math, but a black box
+  on one page. 3 scenarios you can defend out loud in a meeting. maybe v2.
+* per country rights. mubi buys weird bundles (die my love was north
+  america + a few territories, focus took intl on history of sound).
+  treating the world as one market loses a lot of the actual game.
+* proper subscriber attribution. signups by week around each streaming
+  debut. cannot get this from outside. if i worked there this is THE
+  dataset id ask for on day one.
+* mubi go ticket redemptions as an early demand signal for acquisition
+  decisions. no public data obviously.
+* churn side of value. does a big title stop cancellations or just add
+  signups? different money, i lumped them together.
+* awards halo as its own priced bucket. right now its smeared into the hit
+  scenario which is lazy.
+* the original letterboxd taste graph idea. still think theres sth there
+  as a demand predictor, parked it.
+* competing buyers. neon and a24 exist. my model prices deals in a vacuum,
+  real auctions have adrenaline in them.
+
+=====
+
+THINGS IM HONESTLY UNSURE ABOUT
+
+* my probabilities. a real content team has actuals for these, i dont.
+* 75/35 as the waterfall stand in, see above.
+* films treated as independent. a slate cross promotes itself, mine doesnt.
+* is it rude to model their biggest ever buy as EV negative? sat on this
+  one for a bit. keeping it, because the point isnt "they overpaid". the
+  point is the price implies a 35% conviction and someone in that room
+  presumably believed it. thats a defensible way to talk about a bold buy.
+
+=====
+
+IF THIS TURNED INTO A REAL THING AT MUBI
+
+breakeven conviction number attached to every MG bid before each festival.
+loss cap agreed w finance quarterly, treated as the risk dial it is.
+catalog deals as the boring ballast that pays for the swings.
+and swap my guessed numbers for internal ones, which changes everything
+and is exactly the point of joining.
+
+aaditya
